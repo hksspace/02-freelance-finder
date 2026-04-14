@@ -1,0 +1,6 @@
+.env
+jobs.db
+freelance_jobs.db
+__pycache__/
+*.pyc
+.DS_Store
