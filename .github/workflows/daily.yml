@@ -1,0 +1,49 @@
+name: Freelance Finder — Daily Runs
+
+on:
+  schedule:
+    # 3 runs per day (UTC times → IST = UTC + 5:30)
+    - cron: '0 3 * * *'   # 08:30 IST — morning
+    - cron: '0 9 * * *'   # 14:30 IST — afternoon
+    - cron: '0 15 * * *'  # 20:30 IST — evening
+  workflow_dispatch:       # allow manual trigger from GitHub UI
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache pip dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore SQLite database
+        uses: actions/cache@v4
+        with:
+          path: jobs.db
+          key: freelance-db-${{ github.run_id }}
+          restore-keys: |
+            freelance-db-
+
+      - name: Run Freelance Finder
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python main.py
